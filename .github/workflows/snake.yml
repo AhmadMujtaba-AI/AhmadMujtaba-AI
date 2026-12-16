@@ -1,12 +1,9 @@
-name: Generate Contribution Snake
+name: Update Profile (snake + live stats)
 
 on:
-  # har 6 ghante baad apne aap update hoga
   schedule:
-    - cron: "0 */6 * * *"
-  # Actions tab se manually bhi chala sakte hain
-  workflow_dispatch:
-  # README push karne par bhi chalega
+    - cron: "0 */6 * * *"      # har 6 ghante baad
+  workflow_dispatch:            # Actions tab se manually
   push:
     branches: [main]
 
@@ -18,15 +15,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Generate snake SVGs
+      - uses: actions/checkout@v4
+
+      # PROFILE_TOKEN secret ho to private contributions bhi count hongi,
+      # warna default token use hota hai (sirf public).
+      - name: Generate contribution snake
         uses: Platane/snk/svg-only@v3
         with:
           github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.PROFILE_TOKEN || github.token }}
           outputs: |
-            dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+            dist/snake.svg?palette=github-light&color_snake=#7952b3
+            dist/snake-dark.svg?palette=github-dark&color_snake=#36BCF7
 
-      - name: Push to output branch
+      - name: Generate live stats card
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_TOKEN || github.token }}
+          GH_USER: ${{ github.repository_owner }}
+        run: python3 scripts/gen_stats.py dist/stats.svg
+
+      - name: Publish to output branch
         uses: crazy-max/ghaction-github-pages@v3.1.0
         with:
           target_branch: output
